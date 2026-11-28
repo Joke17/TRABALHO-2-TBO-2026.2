@@ -1,17 +1,40 @@
-#include <iostream>
+#include "KMP.hpp"
+
 #include <fstream>
+#include <iostream>
 #include <sstream>
-#include <string>
-#include <vector>
 
 using namespace std;
 
-// Constroi a tabela LPS (maior prefixo proprio que tambem e sufixo)
-// Custo: O(m), onde m = tamanho do padrao
-vector<int> construirLPS(const string& padrao)
+KMP::KMP()
+{
+}
+
+KMP::KMP(const string& padrao)
+{
+    setPadrao(padrao);
+}
+
+void KMP::setPadrao(const string& novoPadrao)
+{
+    padrao = novoPadrao;
+    construirLPS();
+}
+
+const string& KMP::getPadrao() const
+{
+    return padrao;
+}
+
+const vector<int>& KMP::getLPS() const
+{
+    return lps;
+}
+
+void KMP::construirLPS()
 {
     int m = padrao.size();
-    vector<int> lps(m, 0);
+    lps.assign(m, 0);
 
     int tam = 0;   // tamanho do prefixo-sufixo atual
     int i = 1;     // posicao do padrao que esta sendo calculada
@@ -34,22 +57,15 @@ vector<int> construirLPS(const string& padrao)
             i++;
         }
     }
-
-    return lps;
 }
 
-// Busca todas as ocorrencias do padrao no texto (inclusive sobrepostas)
-// Retorna as posicoes iniciais (indice 0) de cada ocorrencia
-// Custo: O(n + m)
-vector<int> buscarKMP(const string& texto, const string& padrao)
+vector<int> KMP::buscar(const string& texto) const
 {
     vector<int> ocorrencias;
     int n = texto.size();
     int m = padrao.size();
 
     if (m == 0 || m > n) return ocorrencias;
-
-    vector<int> lps = construirLPS(padrao);
 
     int i = 0;   // indice no texto (nunca retrocede)
     int j = 0;   // indice no padrao
@@ -80,7 +96,7 @@ vector<int> buscarKMP(const string& texto, const string& padrao)
     return ocorrencias;
 }
 
-string lerArquivoTexto(const string& nomeArquivo)
+string KMP::lerArquivoTexto(const string& nomeArquivo)
 {
     ifstream arquivo(nomeArquivo);
 
@@ -103,32 +119,4 @@ string lerArquivoTexto(const string& nomeArquivo)
     }
 
     return limpo;
-}
-
-int main()
-{
-    string texto = lerArquivoTexto("hino.txt");
-    string padrao = "ABABC";
-
-    cin >> padrao;
-
-    // vector<int> lps = construirLPS(padrao);
-    // cout << "Tabela LPS de \"" << padrao << "\": ";
-    // for (int v : lps) cout << v << " ";
-    // cout << endl;
-
-    vector<int> pos = buscarKMP(texto, padrao);
-
-    if (pos.empty())
-    {
-        cout << "Padrao nao encontrado." << endl;
-    }
-    else
-    {
-        cout << "Padrao encontrado nas posicoes: ";
-        for (int p : pos) cout << p << " ";
-        cout << endl;
-    }
-
-    return 0;
 }
