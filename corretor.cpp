@@ -457,4 +457,39 @@ vector<CorretorOrtografico::Sugestao> CorretorOrtografico::sugerirCorrecoes(
     }
 
     return candidatas;
+
+    
+}
+
+string CorretorOrtografico::marcarErrosNoTexto(
+    const string& texto,
+    const vector<ErroOrtografico>& erros)
+{
+    if (erros.empty()) return texto;
+
+    string marcado;
+    marcado.reserve(texto.size() + erros.size() * 2);
+
+    size_t cursor = 0;
+    for (const ErroOrtografico& erro : erros)
+    {
+        size_t pos = static_cast<size_t>(erro.posicaoByte);
+        size_t tam = erro.palavraOriginal.size();
+
+        if (pos >= cursor && pos + tam <= texto.size())
+        {
+            marcado.append(texto, cursor, pos - cursor);
+            marcado.push_back('[');
+            marcado.append(texto, pos, tam);
+            marcado.push_back(']');
+            cursor = pos + tam;
+        }
+    }
+
+    if (cursor < texto.size())
+    {
+        marcado.append(texto, cursor, texto.size() - cursor);
+    }
+
+    return marcado;
 }

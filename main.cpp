@@ -325,6 +325,10 @@ void testarCorretor(CorretorOrtografico& corretor, const string& hino)
 
     cout << erros.size() << " possivel(is) erro(s) encontrado(s):\n\n";
 
+    cout << "\n--- Texto com erros marcados ---\n";
+    cout << CorretorOrtografico::marcarErrosNoTexto(texto, erros) << "\n";
+    cout << "--------------------------------\n\n";
+
     for (size_t i = 0; i < erros.size(); i++)
     {
         cout << (i + 1) << ". \"" << erros[i].palavraOriginal << "\""
@@ -435,7 +439,7 @@ int main()
     string hino = KMP::lerArquivoTexto("txts/hino.txt");
 
     // se o arquivo nao abrir, usamos a lista menor que ja esta no codigo
-    if (!corretor.carregarDicionarioArquivo("txts/dicionario.txt"))
+    if (!corretor.carregarDicionarioArquivo("txts/br-utf8.txt"))
     {
         corretor.carregarDicionarioBasico();
     }

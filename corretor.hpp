@@ -73,6 +73,10 @@ public:
     std::vector<Sugestao> sugerirCorrecoes(const std::string& palavraErrada,
                                            int maxSugestoes = 5,
                                            int distanciaMaxima = 2) const;
+
+        // modulo 5 -  devolve o texto original com os erros destacados entre colchetes
+    static std::string marcarErrosNoTexto(const std::string& texto,
+                                          const std::vector<ErroOrtografico>& erros);
 };
 
 #endif
