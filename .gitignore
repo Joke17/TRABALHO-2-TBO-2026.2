@@ -1,0 +1,6 @@
+# Configuracoes locais do VS Code
+.vscode/
+
+# Executaveis gerados pela compilacao
+*.exe
+*.out

@@ -1,4 +1,4 @@
-#include "KMP.hpp"
+#include "kmp.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -6,18 +6,56 @@
 
 using namespace std;
 
-KMP::KMP()
+KMP::KMP(bool ignorarMaiusculas)
+    : ignorarMaiusculas(ignorarMaiusculas)
 {
 }
 
-KMP::KMP(const string& padrao)
+KMP::KMP(const string& padrao, bool ignorarMaiusculas)
+    : ignorarMaiusculas(ignorarMaiusculas)
 {
     setPadrao(padrao);
+}
+
+string KMP::paraMinusculasUTF8(const string& s)
+{
+    string res = s;
+
+    for (size_t i = 0; i < res.size(); i++)
+    {
+        unsigned char c = static_cast<unsigned char>(res[i]);
+
+        if (c >= 'A' && c <= 'Z')
+        {
+            res[i] = static_cast<char>(c + 32);
+        }
+        // letras acentuadas em utf-8 comecam com 0xc3
+        else if (c == 0xC3 && i + 1 < res.size())
+        {
+            unsigned char prox = static_cast<unsigned char>(res[i + 1]);
+            if (prox >= 0x80 && prox <= 0x9E && prox != 0x97)
+            {
+                res[i + 1] = static_cast<char>(prox + 0x20);
+            }
+            i++;
+        }
+    }
+
+    return res;
 }
 
 void KMP::setPadrao(const string& novoPadrao)
 {
     padrao = novoPadrao;
+    padraoBusca = ignorarMaiusculas ? paraMinusculasUTF8(padrao) : padrao;
+    construirLPS();
+}
+
+void KMP::setIgnorarMaiusculas(bool ignorar)
+{
+    if (ignorarMaiusculas == ignorar) return;
+    ignorarMaiusculas = ignorar;
+    padraoBusca = ignorarMaiusculas ? paraMinusculasUTF8(padrao) : padrao;
     construirLPS();
 }
 
@@ -31,17 +69,23 @@ const vector<int>& KMP::getLPS() const
     return lps;
 }
 
+bool KMP::getIgnorarMaiusculas() const
+{
+    return ignorarMaiusculas;
+}
+
 void KMP::construirLPS()
 {
-    int m = padrao.size();
+    // lps faz a busca voltar so o necessario quando diverge
+    int m = padraoBusca.size();
     lps.assign(m, 0);
 
-    int tam = 0;   // tamanho do prefixo-sufixo atual
-    int i = 1;     // posicao do padrao que esta sendo calculada
+    int tam = 0;
+    int i = 1;
 
     while (i < m)
     {
-        if (padrao[i] == padrao[tam])
+        if (padraoBusca[i] == padraoBusca[tam])
         {
             tam++;
             lps[i] = tam;
@@ -49,7 +93,7 @@ void KMP::construirLPS()
         }
         else if (tam != 0)
         {
-            tam = lps[tam - 1];   // recua no padrao, sem avancar i
+            tam = lps[tam - 1];
         }
         else
         {
@@ -63,29 +107,34 @@ vector<int> KMP::buscar(const string& texto) const
 {
     vector<int> ocorrencias;
     int n = texto.size();
-    int m = padrao.size();
+    int m = padraoBusca.size();
 
     if (m == 0 || m > n) return ocorrencias;
 
-    int i = 0;   // indice no texto (nunca retrocede)
-    int j = 0;   // indice no padrao
+    string textoNorm;
+    const string& textoBusca = ignorarMaiusculas
+        ? (textoNorm = paraMinusculasUTF8(texto))
+        : texto;
+
+    int i = 0;
+    int j = 0;
 
     while (i < n)
     {
-        if (texto[i] == padrao[j])
+        if (textoBusca[i] == padraoBusca[j])
         {
             i++;
             j++;
 
             if (j == m)
             {
-                ocorrencias.push_back(i - j);   // achou uma ocorrencia
-                j = lps[j - 1];                 // continua procurando outras
+                ocorrencias.push_back(i - j);
+                j = lps[j - 1];
             }
         }
         else if (j != 0)
         {
-            j = lps[j - 1];   // desliza o padrao; i nao volta
+            j = lps[j - 1];
         }
         else
         {
@@ -107,7 +156,7 @@ string KMP::lerArquivoTexto(const string& nomeArquivo)
     }
 
     stringstream buffer;
-    buffer << arquivo.rdbuf();   // copia o arquivo inteiro de uma vez
+    buffer << arquivo.rdbuf();
 
     string texto = buffer.str();
 

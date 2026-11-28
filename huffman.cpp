@@ -1,6 +1,5 @@
-#include "Huffman.hpp"
+#include "huffman.hpp"
 
-#include <algorithm>
 #include <fstream>
 #include <iomanip>
 #include <queue>
@@ -9,19 +8,15 @@
 
 using namespace std;
 
-// ---------------------------------------------------------------------------
-// Auxiliares internos (visiveis apenas neste arquivo)
-// ---------------------------------------------------------------------------
 namespace
 {
 
-// Empacota bits em bytes, do bit mais significativo para o menos significativo
 class EscritorBits
 {
 private:
     string bytes;
     unsigned char atual;
-    int usados;   // quantos bits de 'atual' ja foram preenchidos
+    int usados;
 
 public:
     EscritorBits() : atual(0), usados(0) {}
@@ -44,7 +39,6 @@ public:
         for (char c : codigo) escreverBit(c == '1');
     }
 
-    // Completa o ultimo byte com zeros e devolve todos os bytes
     string finalizar()
     {
         if (usados > 0)
@@ -58,13 +52,12 @@ public:
     }
 };
 
-// Le bits de uma sequencia de bytes, na mesma ordem em que foram escritos
 class LeitorBits
 {
 private:
     const string& dados;
     size_t pos;
-    int bit;   // 0..7 dentro do byte atual
+    int bit;
 
 public:
     LeitorBits(const string& dados, size_t inicio) : dados(dados), pos(inicio), bit(0) {}
@@ -146,7 +139,6 @@ bool escreverArquivoBinario(const string& nome, const string& conteudo)
     return static_cast<bool>(arquivo);
 }
 
-// Nome legivel do byte, para a tabela impressa
 string nomeSimbolo(int s)
 {
     if (s == '\n') return "\\n";
@@ -160,11 +152,8 @@ string nomeSimbolo(int s)
     return ss.str();
 }
 
-}  // namespace
+}
 
-// ---------------------------------------------------------------------------
-// Huffman
-// ---------------------------------------------------------------------------
 Huffman::Huffman() : raiz(-1), frequencias(256, 0), codigos(256)
 {
 }
@@ -182,8 +171,7 @@ void Huffman::construirArvore()
     nos.clear();
     raiz = -1;
 
-    // "a vem depois de b na fila": menor frequencia primeiro;
-    // em empate, menor simbolo da subarvore primeiro (criterio deterministico)
+    // sempre juntamos os dois nos com menor frequencia
     auto depois = [this](int a, int b)
     {
         const No& x = nos[a];
@@ -193,7 +181,6 @@ void Huffman::construirArvore()
     };
     priority_queue<int, vector<int>, decltype(depois)> fila(depois);
 
-    // Uma folha para cada simbolo que ocorre
     for (int s = 0; s < 256; s++)
     {
         if (frequencias[s] > 0)
@@ -204,18 +191,19 @@ void Huffman::construirArvore()
         }
     }
 
-    if (fila.empty()) return;   // texto vazio: sem arvore
+    if (fila.empty()) return;
 
-    // Junta sempre os dois nos de menor frequencia
     while (fila.size() > 1)
     {
-        int a = fila.top(); fila.pop();   // menor -> filho esquerdo (bit 0)
-        int b = fila.top(); fila.pop();   // segundo menor -> filho direito (bit 1)
+        int a = fila.top(); fila.pop();
+        int b = fila.top(); fila.pop();
 
         No pai;
         pai.simbolo = -1;
         pai.frequencia = nos[a].frequencia + nos[b].frequencia;
-        pai.menorSimbolo = min(nos[a].menorSimbolo, nos[b].menorSimbolo);
+        pai.menorSimbolo = (nos[a].menorSimbolo < nos[b].menorSimbolo)
+                 ? nos[a].menorSimbolo
+                 : nos[b].menorSimbolo;
         pai.esquerdo = a;
         pai.direito = b;
 
@@ -230,10 +218,8 @@ void Huffman::gerarCodigos(int indice, const string& caminho)
 {
     const No& no = nos[indice];
 
-    if (no.esquerdo == -1)   // folha
+    if (no.esquerdo == -1)
     {
-        // Texto com um unico simbolo distinto: a raiz e a propria folha,
-        // entao o caminho seria vazio. Usa-se o codigo "0".
         codigos[no.simbolo] = caminho.empty() ? "0" : caminho;
         return;
     }
@@ -256,7 +242,6 @@ string Huffman::comprimir(const string& texto)
     construirArvore();
     if (raiz != -1) gerarCodigos(raiz, "");
 
-    // Cabecalho
     string saida;
     escreverUint32(saida, static_cast<uint32_t>(texto.size()));
 
@@ -276,7 +261,6 @@ string Huffman::comprimir(const string& texto)
         }
     }
 
-    // Bits dos codigos
     EscritorBits escritor;
     for (unsigned char c : texto) escritor.escrever(codigos[c]);
     saida += escritor.finalizar();
@@ -288,6 +272,7 @@ string Huffman::descomprimir(const string& dados)
 {
     reiniciar();
 
+    // le primeiro o tamanho original e quantos simbolos diferentes existem
     size_t pos = 0;
     uint32_t total = lerUint32(dados, pos);
     uint32_t distintos = lerUint16(dados, pos);
@@ -325,11 +310,10 @@ string Huffman::descomprimir(const string& dados)
 
         if (nos[atual].esquerdo == -1)
         {
-            leitor.lerBit();   // so ha um simbolo: consome o bit "0" do codigo
+            leitor.lerBit();
         }
         else
         {
-            // Desce na arvore ate chegar a uma folha
             while (nos[atual].esquerdo != -1)
             {
                 atual = leitor.lerBit() ? nos[atual].direito : nos[atual].esquerdo;
@@ -376,12 +360,21 @@ void Huffman::imprimirTabela(ostream& os) const
         if (frequencias[s] > 0) simbolos.push_back(s);
     }
 
-    // Mais frequentes primeiro; em empate, pelo valor do simbolo
-    sort(simbolos.begin(), simbolos.end(), [this](int a, int b)
+    // insertion Sort: mais frequentes primeiro; em empate, menor valor de simbolo
+    for (size_t i = 1; i < simbolos.size(); i++)
     {
-        if (frequencias[a] != frequencias[b]) return frequencias[a] > frequencias[b];
-        return a < b;
-    });
+        int chave = simbolos[i];
+        int j = static_cast<int>(i) - 1;
+
+        while (j >= 0 &&
+               (frequencias[simbolos[j]] < frequencias[chave] ||
+               (frequencias[simbolos[j]] == frequencias[chave] && simbolos[j] > chave)))
+        {
+            simbolos[j + 1] = simbolos[j];
+            j--;
+        }
+        simbolos[j + 1] = chave;
+    }
 
     os << setw(9) << "Simbolo" << setw(12) << "Frequencia" << "  Codigo\n";
     for (int s : simbolos)
