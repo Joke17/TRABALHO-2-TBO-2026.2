@@ -457,8 +457,6 @@ vector<CorretorOrtografico::Sugestao> CorretorOrtografico::sugerirCorrecoes(
     }
 
     return candidatas;
-
-    
 }
 
 string CorretorOrtografico::marcarErrosNoTexto(
