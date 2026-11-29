@@ -293,7 +293,7 @@ void testarCorretor(CorretorOrtografico& corretor, const string& hino)
     string texto;
     if (escolha == 1)
     {
-        cout << "\nDigite o texto (ex: O Brazl e uma patra amada com liberdad):\n> ";
+        cout << "\nDigite o texto (ex: O Brasl e uma ptra amada com liberdad):\n> ";
         getline(cin, texto);
     }
     else if (escolha == 2)
