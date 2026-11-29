@@ -19,6 +19,8 @@
 //g++ -O2 main.cpp kmp.cpp huffman.cpp wildcard.cpp ahocorasick.cpp corretor.cpp -o programa.exe  
 //.\programa.exe
 
+//essa flag -O2 meio que ativa o nivel de otimização moderada na hora de compilar 
+
 using namespace std;
 
 void limparBuffer()
