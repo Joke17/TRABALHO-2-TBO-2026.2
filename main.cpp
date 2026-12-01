@@ -356,11 +356,12 @@ void testarCorretor(CorretorOrtografico& corretor, const string& hino)
     }
 }
 
-void testarHuffman(Huffman& huffman, const string& hino)
+void testarHuffman(Huffman& huffman, const string& hino, const string& dic)
 {
     cout << "=== Huffman ===\n\n";
     cout << "1. Digitar um texto manualmente\n";
     cout << "2. Usar texto pre-definido (Hino Nacional)\n";
+    cout << "3. Usar texto pre-definido (dicionario)\n";
     cout << "Escolha: ";
 
     int escolha;
@@ -381,6 +382,10 @@ void testarHuffman(Huffman& huffman, const string& hino)
     else if (escolha == 2)
     {
         texto = hino;
+    }
+    else if (escolha == 3)
+    {
+        texto = dic;
     }
     else
     {
@@ -439,6 +444,7 @@ int main()
     CorretorOrtografico corretor;
 
     string hino = KMP::lerArquivoTexto("txts/hino.txt");
+    string dic = KMP::lerArquivoTexto("txts/br-utf8.txt");
 
     // se o arquivo nao abrir, usamos a lista menor que ja esta no codigo
     if (!corretor.carregarDicionarioArquivo("txts/br-utf8.txt"))
@@ -501,7 +507,7 @@ int main()
                 break;
 
             case 5:
-                testarHuffman(huffman, hino);
+                testarHuffman(huffman, hino, dic);
                 pausarTela();
                 break;
 
